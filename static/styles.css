@@ -1,40 +1,44 @@
 /* ==========================================================================
-   EchoMind Autonomous Newsroom — Editorial Pressroom Design System
-   Warm Obsidian & Copper (Dark) / Archival Newsprint & Terracotta (Light)
+   EchoMind Autonomous Newsroom — Swiss Editorial Design System
+   Matte Carbon & Ivory/Cobalt (Dark) / Swiss Paper & Ink (Light) — Zero Green
    ========================================================================== */
 
 :root,
 [data-theme="dark"] {
-  --bg-primary: #111110;
-  --bg-surface: #191917;
-  --bg-rail: #161614;
-  --bg-card: #191917;
-  --bg-card-hover: #21211e;
-  --bg-card-active: #241d17;
-  --border-color: rgba(244, 242, 237, 0.11);
-  --border-accent: rgba(251, 146, 60, 0.42);
-  --border-active: #fb923c;
+  --bg-primary: #0e0f12;
+  --bg-surface: #16181d;
+  --bg-rail: #121418;
+  --bg-card: #16181d;
+  --bg-card-hover: #1e2128;
+  --bg-card-active: #1a1e29;
+  --border-color: rgba(243, 244, 246, 0.11);
+  --border-accent: rgba(125, 164, 255, 0.42);
+  --border-active: #7da4ff;
 
-  --text-primary: #f4f2ed;
-  --text-secondary: #b8b4aa;
-  --text-muted: #938f85;
+  --text-primary: #f3f4f6;
+  --text-secondary: #b4b9c4;
+  --text-muted: #8b92a1;
 
-  --color-primary: #fb923c;
-  --color-primary-hover: #fdba74;
-  --color-primary-contrast: #1c1208;
-  --color-primary-tint: rgba(251, 146, 60, 0.12);
-  --color-primary-ring: rgba(251, 146, 60, 0.24);
+  --color-primary: #f3f4f6;
+  --color-primary-hover: #ffffff;
+  --color-primary-contrast: #0e0f12;
+  --color-accent: #7da4ff;
+  --color-primary-tint: rgba(125, 164, 255, 0.12);
+  --color-primary-ring: rgba(125, 164, 255, 0.28);
 
-  --color-success: #34d399;
+  --color-connected: #7da4ff;
+  --color-published: #c4b5fd;
+  --color-published-tint: rgba(167, 139, 250, 0.14);
+  --color-published-border: rgba(167, 139, 250, 0.34);
   --color-warning: #fbbf24;
   --color-danger: #f87171;
   --color-danger-solid: #dc2626;
 
-  --input-bg: #121210;
-  --modal-overlay-bg: rgba(10, 10, 9, 0.78);
-  --theme-circle-bg: #f4f2ed;
-  --theme-circle-icon: #111110;
-  --elevated-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+  --input-bg: #101216;
+  --modal-overlay-bg: rgba(8, 9, 12, 0.78);
+  --theme-circle-bg: #f3f4f6;
+  --theme-circle-icon: #0e0f12;
+  --elevated-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
 
   --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
@@ -45,36 +49,40 @@
 }
 
 [data-theme="light"] {
-  --bg-primary: #f6f4ef;
+  --bg-primary: #f7f7f5;
   --bg-surface: #ffffff;
-  --bg-rail: #edeae2;
+  --bg-rail: #eeeeec;
   --bg-card: #ffffff;
-  --bg-card-hover: #f2efe8;
-  --bg-card-active: #fff7ed;
-  --border-color: #dedad0;
-  --border-accent: rgba(194, 65, 12, 0.38);
-  --border-active: #c2410c;
+  --bg-card-hover: #f2f2ef;
+  --bg-card-active: #eef2ff;
+  --border-color: #dfdfd9;
+  --border-accent: rgba(37, 99, 235, 0.36);
+  --border-active: #2563eb;
 
-  --text-primary: #141413;
-  --text-secondary: #4a4945;
-  --text-muted: #65625a;
+  --text-primary: #141518;
+  --text-secondary: #454852;
+  --text-muted: #5f636e;
 
-  --color-primary: #c2410c;
-  --color-primary-hover: #9a3412;
+  --color-primary: #141518;
+  --color-primary-hover: #272930;
   --color-primary-contrast: #ffffff;
-  --color-primary-tint: rgba(194, 65, 12, 0.08);
-  --color-primary-ring: rgba(194, 65, 12, 0.18);
+  --color-accent: #1d4ed8;
+  --color-primary-tint: rgba(37, 99, 235, 0.08);
+  --color-primary-ring: rgba(37, 99, 235, 0.18);
 
-  --color-success: #15803d;
+  --color-connected: #1d4ed8;
+  --color-published: #5b21b6;
+  --color-published-tint: rgba(109, 40, 217, 0.09);
+  --color-published-border: rgba(109, 40, 217, 0.28);
   --color-warning: #b45309;
   --color-danger: #b91c1c;
   --color-danger-solid: #b91c1c;
 
-  --input-bg: #fbfaf7;
-  --modal-overlay-bg: rgba(20, 20, 19, 0.55);
-  --theme-circle-bg: #141413;
-  --theme-circle-icon: #f6f4ef;
-  --elevated-shadow: 0 18px 42px rgba(20, 20, 19, 0.14);
+  --input-bg: #fafaf8;
+  --modal-overlay-bg: rgba(20, 21, 24, 0.55);
+  --theme-circle-bg: #141518;
+  --theme-circle-icon: #f7f7f5;
+  --elevated-shadow: 0 18px 42px rgba(20, 21, 24, 0.14);
 }
 
 * {
@@ -194,7 +202,7 @@ body {
 }
 
 .status-dot.healthy {
-  background: var(--color-success);
+  background: var(--color-connected);
 }
 
 .status-dot.error {
@@ -319,7 +327,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-primary);
+  color: var(--color-accent);
   margin-bottom: 0.85rem;
 }
 
@@ -468,14 +476,14 @@ body {
 
 .badge.active,
 .badge.published {
-  background: rgba(52, 211, 153, 0.14);
-  color: var(--color-success);
-  border: 1px solid rgba(52, 211, 153, 0.32);
+  background: var(--color-published-tint);
+  color: var(--color-published);
+  border: 1px solid var(--color-published-border);
 }
 
 .badge.running {
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--color-accent);
   border: 1px solid var(--border-accent);
 }
 
@@ -646,7 +654,7 @@ body {
 
 .domain-option.is-selected {
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-weight: 600;
 }
 
@@ -779,13 +787,13 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .leader-score {
   font-size: 1.08rem;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -890,7 +898,7 @@ body {
 
 .feed-id {
   font-family: var(--font-mono);
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .feed-text {
@@ -928,7 +936,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .feed-body-paragraph {
@@ -966,14 +974,14 @@ body {
   border-radius: 6px;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  color: var(--color-primary);
+  color: var(--color-accent);
   text-decoration: none;
   text-underline-offset: 3px;
   transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
 }
 
 .source-link:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-accent);
   background: var(--color-primary-tint);
 }
 
@@ -1023,7 +1031,7 @@ body {
   border-radius: 9999px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
