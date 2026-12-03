@@ -865,9 +865,12 @@ async function handleInitForm(e) {
   e.preventDefault();
   const nameInput = document.getElementById("persona-name");
   const domainInput = document.getElementById("persona-domain");
+  const customDomainInput = document.getElementById("persona-custom-domain");
 
   const name = nameInput.value.trim();
-  const domain = domainInput.value.trim();
+  const domain = domainInput.value === "__custom__"
+    ? (customDomainInput ? customDomainInput.value.trim() : "")
+    : domainInput.value.trim();
 
   if (!name || !domain) {
     showToast("Please enter both persona name and technical domain.");
@@ -1061,7 +1064,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  // 5. Form listener & Agent selection delegation
+  // 5. Form listener, custom domain toggle & Agent selection delegation
+  const domainSelect = document.getElementById("persona-domain");
+  const customDomainGroup = document.getElementById("custom-domain-group");
+  const customDomainInput = document.getElementById("persona-custom-domain");
+  if (domainSelect && customDomainGroup && customDomainInput) {
+    domainSelect.addEventListener("change", () => {
+      const isCustom = domainSelect.value === "__custom__";
+      customDomainGroup.style.display = isCustom ? "block" : "none";
+      customDomainInput.required = isCustom;
+      if (isCustom) customDomainInput.focus();
+    });
+  }
+
   const form = document.getElementById("persona-init-form");
   if (form) {
     form.addEventListener("submit", handleInitForm);

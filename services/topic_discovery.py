@@ -158,7 +158,29 @@ class TopicDiscoveryService:
 
     async def _discover_from_arxiv(self, persona_domain: str) -> list[dict[str, Any]]:
         """Fetch a bounded provider-independent live research fallback."""
-        category_query = "cat:cs.CR" if "security" in persona_domain.lower() else "cat:cs.AI"
+        domain_lower = persona_domain.lower()
+        arxiv_category_map = (
+            ("security", "cat:cs.CR"),
+            ("threat", "cat:cs.CR"),
+            ("robotics", "cat:cs.RO"),
+            ("vision", "cat:cs.CV"),
+            ("language model", "cat:cs.CL"),
+            ("cloud", "cat:cs.DC"),
+            ("distributed", "cat:cs.DC"),
+            ("devops", "cat:cs.SE"),
+            ("open source", "cat:cs.SE"),
+            ("data engineering", "cat:cs.DB"),
+            ("semiconductor", "cat:cs.AR"),
+            ("hardware", "cat:cs.AR"),
+            ("quantum", "cat:quant-ph"),
+            ("bioinformatics", "cat:q-bio.QM"),
+            ("fintech", "cat:q-fin.CP"),
+            ("machine learning", "cat:cs.LG"),
+        )
+        category_query = next(
+            (cat for key, cat in arxiv_category_map if key in domain_lower),
+            "cat:cs.AI",
+        )
         query_str = quote(category_query, safe=":")
         url = f"https://export.arxiv.org/api/query?search_query={query_str}&start=0&max_results=5&sortBy=submittedDate&sortOrder=descending"
         try:

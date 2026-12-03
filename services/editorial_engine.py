@@ -120,12 +120,25 @@ class EditorialEngine:
         domain = persona_profile.get("domain", "").lower()
         domain_score = 14.0
         domain_keywords = {
-            "ai security": ["security", "adversarial", "jailbreak", "cve", "vulnerability", "quantization", "bypass", "exploit", "safety", "red-teaming", "prompt injection"],
-            "machine learning": ["transformer", "architecture", "training", "inference", "loss", "weights", "dataset", "kv-cache", "attention", "vllm", "decoding"],
-            "robotics": ["actuator", "humanoid", "control", "sensor", "teleoperation", "slam", "reinforcement learning", "ros"],
-            "ai product": ["adoption", "latency", "cost", "tokens", "enterprise", "api", "infrastructure", "deployment", "pricing"]
+            "security": ["security", "adversarial", "jailbreak", "cve", "vulnerability", "quantization", "bypass", "exploit", "safety", "red-teaming", "prompt injection", "threat", "ransomware", "zero-day"],
+            "machine learning": ["transformer", "architecture", "training", "inference", "loss", "weights", "dataset", "kv-cache", "attention", "vllm", "decoding", "benchmark"],
+            "robotics": ["actuator", "humanoid", "control", "sensor", "teleoperation", "slam", "reinforcement learning", "ros", "embodied", "manipulation"],
+            "product": ["adoption", "latency", "cost", "tokens", "enterprise", "api", "infrastructure", "deployment", "pricing", "architecture"],
+            "language model": ["llm", "agent", "reasoning", "context", "fine-tuning", "rag", "tool", "alignment", "multimodal", "token"],
+            "cloud": ["kubernetes", "distributed", "serverless", "cluster", "latency", "throughput", "microservice", "consensus", "replication", "container"],
+            "devops": ["ci/cd", "pipeline", "observability", "terraform", "deployment", "monitoring", "incident", "sre", "docker", "automation"],
+            "data engineering": ["warehouse", "lakehouse", "spark", "streaming", "etl", "sql", "pipeline", "parquet", "analytics", "kafka"],
+            "computer vision": ["vision", "diffusion", "image", "video", "segmentation", "detection", "multimodal", "3d", "nerf", "vlm"],
+            "semiconductor": ["gpu", "npu", "chip", "silicon", "hbm", "tsmc", "wafer", "accelerator", "fpga", "hardware"],
+            "quantum": ["qubit", "quantum", "error correction", "entanglement", "annealing", "cryogenic", "gate", "circuit"],
+            "bioinformatics": ["protein", "genomic", "clinical", "drug", "alphafold", "molecular", "biotech", "diagnostic", "healthcare"],
+            "fintech": ["trading", "risk", "fraud", "payments", "quantitative", "compliance", "ledger", "credit", "financial"],
+            "open source": ["open-source", "github", "license", "sdk", "cli", "compiler", "framework", "maintainer", "release"],
         }
-        relevant_terms = domain_keywords.get(domain, domain.split())
+        relevant_terms = next(
+            (terms for key, terms in domain_keywords.items() if key in domain),
+            [w for w in domain.replace("&", " ").split() if len(w) > 2],
+        )
         domain_matches = sum(1 for term in relevant_terms if term in combined_text)
         if domain_matches >= 2:
             domain_score = 19.0

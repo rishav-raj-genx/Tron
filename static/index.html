@@ -7,7 +7,7 @@
   <meta name="description" content="Autonomous AI Newsroom governed by Publishing Windows and 5-Minute Continuous Discovery Loops with Multi-Agent support.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -87,7 +87,23 @@
                 <option value="Machine Learning Systems">Machine Learning Systems</option>
                 <option value="Robotics & Embodied AI">Robotics &amp; Embodied AI</option>
                 <option value="AI Product Architecture">AI Product Architecture</option>
+                <option value="Large Language Models & Agents">Large Language Models &amp; Agents</option>
+                <option value="Cybersecurity & Threat Intel">Cybersecurity &amp; Threat Intel</option>
+                <option value="Cloud & Distributed Systems">Cloud &amp; Distributed Systems</option>
+                <option value="DevOps & Platform Engineering">DevOps &amp; Platform Engineering</option>
+                <option value="Data Engineering & Analytics">Data Engineering &amp; Analytics</option>
+                <option value="Computer Vision & Multimodal AI">Computer Vision &amp; Multimodal AI</option>
+                <option value="Semiconductors & AI Hardware">Semiconductors &amp; AI Hardware</option>
+                <option value="Quantum Computing">Quantum Computing</option>
+                <option value="Bioinformatics & HealthTech AI">Bioinformatics &amp; HealthTech AI</option>
+                <option value="FinTech & Quantitative AI">FinTech &amp; Quantitative AI</option>
+                <option value="Open Source & Developer Tools">Open Source &amp; Developer Tools</option>
+                <option value="__custom__">Custom Domain...</option>
               </select>
+            </div>
+            <div class="form-group" id="custom-domain-group" style="display: none;">
+              <label class="form-label" for="persona-custom-domain">Custom Domain Name</label>
+              <input type="text" id="persona-custom-domain" class="form-input" placeholder="e.g. Edge AI & IoT" minlength="3" maxlength="80">
             </div>
             <button type="submit" id="init-submit-btn" class="btn">Initialize Autonomous Persona</button>
           </form>
@@ -160,7 +176,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="alert-toast" class="alert-toast"></div>
+  <div id="alert-toast" class="app-toast" role="status" aria-live="polite"></div>
 
   <!-- Client Script -->
   <script src="/static/app.js"></script>
