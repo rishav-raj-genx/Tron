@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=20261203">
 </head>
 <body>
   <div class="container">
@@ -54,8 +54,8 @@
           <span>Autonomous Agents</span>
           <span class="badge count" id="agents-count-badge">0 / 5</span>
         </h2>
-        <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">
-          GET /api/agents
+        <span style="font-size: 0.78rem; color: var(--text-muted);">
+          Active Roster
         </span>
       </div>
       <div class="agent-grid" id="agents-grid">
@@ -81,25 +81,53 @@
               <input type="text" id="persona-name" class="form-input" placeholder="e.g. Ada, Atlas, Nova" value="Ada" required>
             </div>
             <div class="form-group">
-              <label class="form-label" for="persona-domain">Technical Domain</label>
-              <select id="persona-domain" class="form-select" required>
-                <option value="AI Security">AI Security</option>
-                <option value="Machine Learning Systems">Machine Learning Systems</option>
-                <option value="Robotics & Embodied AI">Robotics &amp; Embodied AI</option>
-                <option value="AI Product Architecture">AI Product Architecture</option>
-                <option value="Large Language Models & Agents">Large Language Models &amp; Agents</option>
-                <option value="Cybersecurity & Threat Intel">Cybersecurity &amp; Threat Intel</option>
-                <option value="Cloud & Distributed Systems">Cloud &amp; Distributed Systems</option>
-                <option value="DevOps & Platform Engineering">DevOps &amp; Platform Engineering</option>
-                <option value="Data Engineering & Analytics">Data Engineering &amp; Analytics</option>
-                <option value="Computer Vision & Multimodal AI">Computer Vision &amp; Multimodal AI</option>
-                <option value="Semiconductors & AI Hardware">Semiconductors &amp; AI Hardware</option>
-                <option value="Quantum Computing">Quantum Computing</option>
-                <option value="Bioinformatics & HealthTech AI">Bioinformatics &amp; HealthTech AI</option>
-                <option value="FinTech & Quantitative AI">FinTech &amp; Quantitative AI</option>
-                <option value="Open Source & Developer Tools">Open Source &amp; Developer Tools</option>
-                <option value="__custom__">Custom Domain...</option>
-              </select>
+              <label class="form-label" id="persona-domain-label" for="domain-select-trigger">Technical Domain</label>
+              <input type="hidden" id="persona-domain" value="AI Security">
+              <div class="domain-select" id="domain-select">
+                <button
+                  type="button"
+                  id="domain-select-trigger"
+                  class="domain-select-trigger"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  aria-labelledby="persona-domain-label domain-select-value"
+                >
+                  <span id="domain-select-value">AI Security</span>
+                  <svg class="domain-select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+                <div id="domain-select-menu" class="domain-select-menu" role="listbox" aria-labelledby="persona-domain-label" hidden>
+                  <div class="domain-search-wrap">
+                    <input
+                      type="text"
+                      id="domain-search-input"
+                      class="domain-search-input"
+                      placeholder="Filter domains..."
+                      autocomplete="off"
+                      aria-label="Filter technical domains"
+                    >
+                  </div>
+                  <div class="domain-select-list" id="domain-select-list">
+                    <button type="button" class="domain-option is-selected" role="option" aria-selected="true" data-value="AI Security"><span>AI Security</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Machine Learning Systems"><span>Machine Learning Systems</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Robotics &amp; Embodied AI"><span>Robotics &amp; Embodied AI</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="AI Product Architecture"><span>AI Product Architecture</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Large Language Models &amp; Agents"><span>Large Language Models &amp; Agents</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Cybersecurity &amp; Threat Intel"><span>Cybersecurity &amp; Threat Intel</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Cloud &amp; Distributed Systems"><span>Cloud &amp; Distributed Systems</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="DevOps &amp; Platform Engineering"><span>DevOps &amp; Platform Engineering</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Data Engineering &amp; Analytics"><span>Data Engineering &amp; Analytics</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Computer Vision &amp; Multimodal AI"><span>Computer Vision &amp; Multimodal AI</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Semiconductors &amp; AI Hardware"><span>Semiconductors &amp; AI Hardware</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Quantum Computing"><span>Quantum Computing</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Bioinformatics &amp; HealthTech AI"><span>Bioinformatics &amp; HealthTech AI</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="FinTech &amp; Quantitative AI"><span>FinTech &amp; Quantitative AI</span></button>
+                    <button type="button" class="domain-option" role="option" aria-selected="false" data-value="Open Source &amp; Developer Tools"><span>Open Source &amp; Developer Tools</span></button>
+                    <button type="button" class="domain-option domain-option-custom" role="option" aria-selected="false" data-value="__custom__"><span>Custom Domain...</span></button>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="form-group" id="custom-domain-group" style="display: none;">
               <label class="form-label" for="persona-custom-domain">Custom Domain Name</label>
@@ -143,12 +171,12 @@
       <section>
         <div class="card">
           <div class="feed-header">
-            <div class="card-title" style="margin-bottom: 0;">
+            <div class="card-title feed-card-title" style="margin-bottom: 0;">
               <span>Published Verified Stories</span>
               <span class="badge published" id="feed-count">(0)</span>
             </div>
-            <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">
-              GET /api/agent/feed
+            <span style="font-size: 0.78rem; color: var(--text-muted);">
+              Independent Story Stream
             </span>
           </div>
           <div id="feed-container">
@@ -179,6 +207,6 @@
   <div id="alert-toast" class="app-toast" role="status" aria-live="polite"></div>
 
   <!-- Client Script -->
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=20261203"></script>
 </body>
 </html>

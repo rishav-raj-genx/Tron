@@ -992,6 +992,153 @@ async function executeAgentCreation(name, domain) {
   }
 }
 
+function initDomainSelect() {
+  const wrapper = document.getElementById("domain-select");
+  const trigger = document.getElementById("domain-select-trigger");
+  const valueLabel = document.getElementById("domain-select-value");
+  const hiddenInput = document.getElementById("persona-domain");
+  const menu = document.getElementById("domain-select-menu");
+  const searchInput = document.getElementById("domain-search-input");
+  const list = document.getElementById("domain-select-list");
+  const customGroup = document.getElementById("custom-domain-group");
+  const customInput = document.getElementById("persona-custom-domain");
+
+  if (!wrapper || !trigger || !valueLabel || !hiddenInput || !menu || !list) return;
+
+  const options = Array.from(list.querySelectorAll(".domain-option"));
+  let focusedIdx = -1;
+
+  const getVisibleOptions = () => options.filter(opt => !opt.hidden);
+
+  const setFocusedOption = (idx) => {
+    const visible = getVisibleOptions();
+    options.forEach(opt => opt.classList.remove("is-focused"));
+    if (visible.length === 0) {
+      focusedIdx = -1;
+      return;
+    }
+    focusedIdx = ((idx % visible.length) + visible.length) % visible.length;
+    const target = visible[focusedIdx];
+    target.classList.add("is-focused");
+    target.scrollIntoView({ block: "nearest" });
+  };
+
+  const openMenu = () => {
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    if (searchInput) {
+      searchInput.value = "";
+      options.forEach(opt => { opt.hidden = false; });
+    }
+    requestAnimationFrame(() => {
+      menu.classList.add("is-open");
+      if (searchInput) searchInput.focus();
+    });
+    const selectedIdx = getVisibleOptions().findIndex(opt => opt.classList.contains("is-selected"));
+    setFocusedOption(selectedIdx >= 0 ? selectedIdx : 0);
+  };
+
+  const closeMenu = (restoreFocus = false) => {
+    if (menu.hidden) return;
+    menu.classList.remove("is-open");
+    trigger.setAttribute("aria-expanded", "false");
+    setTimeout(() => {
+      if (!menu.classList.contains("is-open")) {
+        menu.hidden = true;
+      }
+    }, 170);
+    if (restoreFocus) trigger.focus();
+  };
+
+  const selectOption = (opt) => {
+    if (!opt) return;
+    const val = opt.getAttribute("data-value") || "";
+    const label = opt.textContent.trim();
+
+    hiddenInput.value = val;
+    valueLabel.textContent = label;
+    options.forEach(o => {
+      const isMatch = o === opt;
+      o.classList.toggle("is-selected", isMatch);
+      o.setAttribute("aria-selected", isMatch ? "true" : "false");
+    });
+
+    const isCustom = val === "__custom__";
+    if (customGroup && customInput) {
+      customGroup.style.display = isCustom ? "block" : "none";
+      customInput.required = isCustom;
+      if (isCustom) {
+        setTimeout(() => customInput.focus(), 50);
+      }
+    }
+
+    closeMenu(!isCustom);
+  };
+
+  trigger.addEventListener("click", () => {
+    if (menu.hidden) {
+      openMenu();
+    } else {
+      closeMenu(false);
+    }
+  });
+
+  trigger.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (menu.hidden) openMenu();
+    }
+  });
+
+  options.forEach((opt) => {
+    opt.addEventListener("click", () => selectOption(opt));
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      options.forEach(opt => {
+        const text = opt.textContent.toLowerCase();
+        const isCustom = opt.getAttribute("data-value") === "__custom__";
+        opt.hidden = Boolean(q) && !text.includes(q) && !isCustom;
+      });
+      setFocusedOption(0);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setFocusedOption(focusedIdx + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setFocusedOption(focusedIdx - 1);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const visible = getVisibleOptions();
+        if (focusedIdx >= 0 && visible[focusedIdx]) {
+          selectOption(visible[focusedIdx]);
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu(true);
+      }
+    });
+  }
+
+  menu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeMenu(true);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrapper.contains(e.target)) {
+      closeMenu(false);
+    }
+  });
+}
+
 // ============================================================================
 // 7. STARTUP & LIFECYCLE
 // ============================================================================
@@ -1064,18 +1211,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  // 5. Form listener, custom domain toggle & Agent selection delegation
-  const domainSelect = document.getElementById("persona-domain");
-  const customDomainGroup = document.getElementById("custom-domain-group");
-  const customDomainInput = document.getElementById("persona-custom-domain");
-  if (domainSelect && customDomainGroup && customDomainInput) {
-    domainSelect.addEventListener("change", () => {
-      const isCustom = domainSelect.value === "__custom__";
-      customDomainGroup.style.display = isCustom ? "block" : "none";
-      customDomainInput.required = isCustom;
-      if (isCustom) customDomainInput.focus();
-    });
-  }
+  // 5. Custom domain dropdown, form listener & Agent selection delegation
+  initDomainSelect();
 
   const form = document.getElementById("persona-init-form");
   if (form) {
