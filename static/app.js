@@ -129,8 +129,15 @@ const apiClient = {
     return await apiRequest(`/api/agent/status?agentId=${encodeURIComponent(agentId)}`);
   },
 
-  async getFeed(agentId) {
-    return await apiRequest(`/api/agent/feed?agentId=${encodeURIComponent(agentId)}`);
+  async getFeed(agentId = "") {
+    const query = agentId ? `?agentId=${encodeURIComponent(agentId)}` : "";
+    return await apiRequest(`/api/agent/feed${query}`);
+  },
+
+  async deleteFeedPost(postId) {
+    return await apiRequest(`/api/agent/feed/${encodeURIComponent(postId)}`, {
+      method: "DELETE"
+    });
   },
 
   async deleteAgent(agentId) {
@@ -534,15 +541,29 @@ function renderFeed() {
     idSpan.className = "feed-id";
     idSpan.textContent = post.id || "";
 
+    const metaRight = document.createElement("div");
+    metaRight.className = "feed-meta-right";
+
     const dateSpan = document.createElement("span");
     dateSpan.textContent = formatDate(post.createdAt);
 
+    const cancelNewsBtn = document.createElement("button");
+    cancelNewsBtn.type = "button";
+    cancelNewsBtn.className = "btn-cancel-news";
+    cancelNewsBtn.setAttribute("aria-label", "Remove news story");
+    cancelNewsBtn.title = "Remove news story";
+    cancelNewsBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+    cancelNewsBtn.addEventListener("click", () => deleteNewsPost(post.id, cancelNewsBtn));
+
+    metaRight.appendChild(dateSpan);
+    metaRight.appendChild(cancelNewsBtn);
+
     meta.appendChild(idSpan);
-    meta.appendChild(dateSpan);
+    meta.appendChild(metaRight);
 
     const textDiv = document.createElement("div");
     textDiv.className = "feed-text";
-    textDiv.textContent = post.text || "";
+    renderFormattedNewsBody(textDiv, post.text || "");
 
     const ratDiv = document.createElement("div");
     ratDiv.className = "feed-rationale";
@@ -579,6 +600,55 @@ function renderFeed() {
 
     container.appendChild(item);
   });
+}
+
+function renderFormattedNewsBody(container, rawText) {
+  const blocks = String(rawText || "")
+    .split(/\n\s*\n+/)
+    .map(b => b.trim())
+    .filter(Boolean);
+
+  if (blocks.length === 0) return;
+
+  let idx = 0;
+
+  // 1. Bold Topic (**Topic**)
+  const first = blocks[0];
+  if (first.startsWith("**") && first.endsWith("**") && first.length > 4) {
+    const topicDiv = document.createElement("div");
+    topicDiv.className = "feed-topic";
+    const strong = document.createElement("strong");
+    strong.textContent = first.slice(2, -2).trim();
+    topicDiv.appendChild(strong);
+    container.appendChild(topicDiv);
+    idx = 1;
+  }
+
+  // 2. News Highlight (Highlight: ...)
+  if (idx < blocks.length && /^highlight:/i.test(blocks[idx])) {
+    const highlightText = blocks[idx].replace(/^highlight:\s*/i, "").trim();
+    if (highlightText) {
+      const highlightDiv = document.createElement("div");
+      highlightDiv.className = "feed-highlight";
+      const label = document.createElement("span");
+      label.className = "feed-highlight-label";
+      label.textContent = "Highlight";
+      const body = document.createElement("span");
+      body.textContent = highlightText;
+      highlightDiv.appendChild(label);
+      highlightDiv.appendChild(body);
+      container.appendChild(highlightDiv);
+    }
+    idx += 1;
+  }
+
+  // 3. Humanized News Body paragraphs
+  for (let i = idx; i < blocks.length; i += 1) {
+    const p = document.createElement("p");
+    p.className = "feed-body-paragraph";
+    p.textContent = blocks[i];
+    container.appendChild(p);
+  }
 }
 
 function formatSourceUrl(url) {
@@ -718,10 +788,12 @@ async function refreshData() {
       updateActiveSessionUI();
     }
 
+    const feedPromise = apiClient.getFeed().catch(() => null);
+
     if (STATE.agentId) {
       const [statusData, feedData] = await Promise.all([
         apiClient.getStatus(STATE.agentId).catch(() => null),
-        apiClient.getFeed(STATE.agentId).catch(() => ({ posts: [] }))
+        feedPromise
       ]);
 
       if (statusData) {
@@ -735,12 +807,30 @@ async function refreshData() {
       }
     } else {
       STATE.statusData = null;
-      STATE.posts = [];
       resetStatusContainer();
+      const feedData = await feedPromise;
+      if (feedData && Array.isArray(feedData.posts)) {
+        STATE.posts = feedData.posts;
+      }
       renderFeed();
     }
   } catch (e) {
     console.error("[EchoMind Client] Refresh error:", e);
+  }
+}
+
+async function deleteNewsPost(postId, buttonEl) {
+  if (!postId) return;
+  if (buttonEl) buttonEl.disabled = true;
+
+  try {
+    await apiClient.deleteFeedPost(postId);
+    STATE.posts = STATE.posts.filter(p => p.id !== postId);
+    renderFeed();
+    showToast("News story removed.");
+  } catch (err) {
+    if (buttonEl) buttonEl.disabled = false;
+    showToast(err.message || "Failed to remove news story.");
   }
 }
 

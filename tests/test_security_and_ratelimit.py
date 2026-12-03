@@ -213,6 +213,103 @@ class TestMaxAgentsEnforcement(unittest.TestCase):
         self.assertNotIn("Create &amp; Replace Oldest", ui_res.text)
         self.assertIn("Cancel Agent", ui_res.text)
 
+    def test_published_news_persists_after_agent_deleted_and_can_be_cancelled_independently(self) -> None:
+        """Closing an agent keeps its published news intact; individual news can be deleted via DELETE /api/agent/feed/{post_id}."""
+        init_res = self.client.post(
+            "/api/agent/init",
+            json={"persona": {"name": "NewsAuthor", "domain": "AI Security"}},
+            headers={"X-Forwarded-For": "10.0.2.1"},
+        )
+        self.assertEqual(init_res.status_code, 200)
+        agent_id = init_res.json()["agentId"]
+
+        post = memory_store.save_post(
+            agent_id=agent_id,
+            text="Independent verified story survives agent closure.",
+            rationale="High editorial score across primary sources.",
+            sources=["https://arxiv.org/abs/2401.00001"],
+            topic_hash="independent-news-hash-1",
+        )
+        assert post is not None
+        post_id = post["id"]
+
+        # Close/delete the agent
+        del_agent_res = self.client.delete(f"/api/agent/{agent_id}")
+        self.assertEqual(del_agent_res.status_code, 200)
+        self.assertEqual(memory_store.list_agents(), [])
+
+        # News must still exist in the feed even with 0 active agents
+        feed_res = self.client.get("/api/agent/feed")
+        self.assertEqual(feed_res.status_code, 200)
+        post_ids = [p["id"] for p in feed_res.json()["posts"]]
+        self.assertIn(post_id, post_ids)
+
+        # Invalid post_id rejected
+        bad_res = self.client.delete("/api/agent/feed/bad%20id;drop")
+        self.assertEqual(bad_res.status_code, 422)
+
+        # Cancel/delete the individual news item
+        del_post_res = self.client.delete(f"/api/agent/feed/{post_id}")
+        self.assertEqual(del_post_res.status_code, 200)
+        self.assertEqual(del_post_res.json()["deletedPostId"], post_id)
+
+        # Second delete returns 404
+        del_again_res = self.client.delete(f"/api/agent/feed/{post_id}")
+        self.assertEqual(del_again_res.status_code, 404)
+
+        # Feed is now empty
+        feed_after = self.client.get("/api/agent/feed")
+        self.assertEqual(feed_after.status_code, 200)
+        self.assertNotIn(post_id, [p["id"] for p in feed_after.json()["posts"]])
+
+    def test_legacy_feed_posts_fk_migration_preserves_posts_on_agent_delete(self) -> None:
+        """Legacy DBs with FOREIGN KEY on feed_posts migrate safely so delete_agent preserves posts."""
+        import sqlite3
+        import tempfile
+        import os
+        from services.memory import AgentMemoryStore
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = os.path.join(tmpdir, "legacy.db")
+            conn = sqlite3.connect(db_path)
+            conn.execute("PRAGMA foreign_keys=ON;")
+            conn.execute("""
+                CREATE TABLE agents (
+                    agent_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    domain TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE feed_posts (
+                    id TEXT PRIMARY KEY,
+                    agent_id TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    text TEXT NOT NULL,
+                    rationale TEXT NOT NULL,
+                    sources_json TEXT NOT NULL,
+                    topic_hash TEXT NOT NULL,
+                    FOREIGN KEY (agent_id) REFERENCES agents(agent_id)
+                )
+            """)
+            conn.execute(
+                "INSERT INTO agents (agent_id, name, domain, created_at) VALUES (?, ?, ?, ?)",
+                ("agent-legacy", "Legacy", "AI", "2026-01-01T00:00:00Z"),
+            )
+            conn.execute(
+                "INSERT INTO feed_posts (id, agent_id, created_at, text, rationale, sources_json, topic_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("post-legacy-1", "agent-legacy", "2026-01-01T01:00:00Z", "Legacy story", "Rationale", "[]", "hash-legacy"),
+            )
+            conn.commit()
+            conn.close()
+
+            store = AgentMemoryStore(db_path=db_path)
+            self.assertTrue(store.delete_agent("agent-legacy"))
+            posts, _ = store.get_feed_paginated()
+            self.assertEqual(len(posts), 1)
+            self.assertEqual(posts[0]["id"], "post-legacy-1")
+
 
 class TestSlidingWindowRateLimiting(unittest.TestCase):
     """Test in-memory sliding-window rate limiter utility and middleware."""

@@ -607,6 +607,38 @@ body {
   color: var(--text-muted);
 }
 
+.feed-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.btn-cancel-news {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel-news:hover {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #ffffff;
+}
+
+.btn-cancel-news:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .feed-id {
   font-family: var(--font-mono);
   color: var(--color-primary);
@@ -616,7 +648,43 @@ body {
   font-size: 0.95rem;
   color: var(--text-primary);
   margin-bottom: 0.85rem;
-  line-height: 1.5;
+  line-height: 1.6;
+}
+
+.feed-topic {
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}
+
+.feed-highlight {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  background: var(--bg-card);
+  border-left: 3px solid var(--color-primary);
+  padding: 0.6rem 0.85rem;
+  border-radius: 0 6px 6px 0;
+  margin-bottom: 0.75rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.feed-highlight-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-primary);
+}
+
+.feed-body-paragraph {
+  margin: 0 0 0.65rem 0;
+}
+
+.feed-body-paragraph:last-child {
+  margin-bottom: 0;
 }
 
 .feed-rationale {

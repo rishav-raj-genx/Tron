@@ -54,3 +54,34 @@ class TestStructuredBoundary(unittest.TestCase):
             _validate_structured_response({"title": "ok", "url": "https://fake.example"}, schema)
         with self.assertRaises(ValueError):
             _validate_structured_response({}, schema)
+
+
+class TestNewsFormattingAndSingleCallBudget(unittest.IsolatedAsyncioTestCase):
+    async def test_synthesize_uses_single_llm_call_and_enforces_bold_topic_and_highlight(self):
+        calls = []
+
+        class CountingLLM:
+            async def generate_structured(self, **kwargs):
+                calls.append(kwargs)
+                return {
+                    "post_text": "Highlight: Researchers uncovered a prompt-injection flaw.\n\nA detailed 200-300 word humanized report follows.",
+                    "rationale": "Selected for high impact, timeliness, and primary evidence.",
+                    "sources": ["https://arxiv.org/abs/2401.00001"],
+                }
+
+        engine = EditorialEngine(llm_client=CountingLLM())
+        post = await engine.synthesize_post_for_leader(
+            "agent-test",
+            {"name": "Ada", "domain": "AI Security"},
+            {
+                "title": "Prompt Injection Benchmarks",
+                "summary": "Researchers evaluated prompt injection defenses.",
+                "source_urls": ["https://arxiv.org/abs/2401.00001"],
+                "score": 88.0,
+            },
+        )
+        # Exactly one structured LLM call to conserve API key usage
+        self.assertEqual(len(calls), 1)
+        self.assertIn("200 and 300 words", calls[0]["system"])
+        self.assertTrue(post["text"].startswith("**Prompt Injection Benchmarks**"))
+        self.assertIn("Highlight: Researchers uncovered a prompt-injection flaw.", post["text"])

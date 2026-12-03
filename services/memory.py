@@ -148,7 +148,7 @@ class AgentMemoryStore:
                 )
             """)
 
-            # Feed posts table
+            # Feed posts table (decoupled from agents so published news persists after an agent is closed)
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS feed_posts (
                     id TEXT PRIMARY KEY,
@@ -157,10 +157,32 @@ class AgentMemoryStore:
                     text TEXT NOT NULL,
                     rationale TEXT NOT NULL,
                     sources_json TEXT NOT NULL,
-                    topic_hash TEXT NOT NULL,
-                    FOREIGN KEY (agent_id) REFERENCES agents(agent_id)
+                    topic_hash TEXT NOT NULL
                 )
             """)
+
+            # Migrate legacy feed_posts tables that still have a FOREIGN KEY on agents(agent_id)
+            fk_rows = conn.execute("PRAGMA foreign_key_list(feed_posts)").fetchall()
+            if fk_rows:
+                conn.execute("PRAGMA foreign_keys=OFF;")
+                conn.execute("""
+                    CREATE TABLE feed_posts_migrated (
+                        id TEXT PRIMARY KEY,
+                        agent_id TEXT NOT NULL,
+                        created_at TEXT NOT NULL,
+                        text TEXT NOT NULL,
+                        rationale TEXT NOT NULL,
+                        sources_json TEXT NOT NULL,
+                        topic_hash TEXT NOT NULL
+                    )
+                """)
+                conn.execute("""
+                    INSERT INTO feed_posts_migrated (id, agent_id, created_at, text, rationale, sources_json, topic_hash)
+                    SELECT id, agent_id, created_at, text, rationale, sources_json, topic_hash FROM feed_posts
+                """)
+                conn.execute("DROP TABLE feed_posts")
+                conn.execute("ALTER TABLE feed_posts_migrated RENAME TO feed_posts")
+                conn.execute("PRAGMA foreign_keys=ON;")
 
             # Editorial decisions & rejections table
             conn.execute("""
@@ -272,11 +294,10 @@ class AgentMemoryStore:
                     for old in oldest_to_evict:
                         old_id = old["agent_id"]
                         logger.info(f"[MEMORY] Enforcing MAX_AGENTS={max_agents}: Evicting oldest agent '{old['name']}' ({old_id}, created {old['created_at']})")
-                        # Delete all dependent data owned by the evicted agent (children before parents)
+                        # Delete agent operational state while preserving published feed_posts
                         conn.execute("DELETE FROM x_publication_records WHERE agent_id = ?", (old_id,))
                         conn.execute("DELETE FROM editorial_decisions WHERE agent_id = ?", (old_id,))
                         conn.execute("DELETE FROM news_candidates WHERE agent_id = ?", (old_id,))
-                        conn.execute("DELETE FROM feed_posts WHERE agent_id = ?", (old_id,))
                         conn.execute("DELETE FROM publishing_windows WHERE agent_id = ?", (old_id,))
                         conn.execute("DELETE FROM agents WHERE agent_id = ?", (old_id,))
 
@@ -295,7 +316,6 @@ class AgentMemoryStore:
                         conn.execute("DELETE FROM x_publication_records WHERE agent_id = ?", (of_id,))
                         conn.execute("DELETE FROM editorial_decisions WHERE agent_id = ?", (of_id,))
                         conn.execute("DELETE FROM news_candidates WHERE agent_id = ?", (of_id,))
-                        conn.execute("DELETE FROM feed_posts WHERE agent_id = ?", (of_id,))
                         conn.execute("DELETE FROM publishing_windows WHERE agent_id = ?", (of_id,))
                         conn.execute("DELETE FROM agents WHERE agent_id = ?", (of_id,))
 
@@ -306,20 +326,30 @@ class AgentMemoryStore:
 
     def delete_agent(self, agent_id: str) -> bool:
         """
-        Explicitly delete an agent and all owned records across all tables atomically.
+        Explicitly delete an agent and its operational records while preserving published feed_posts.
         """
         with self._get_connection() as conn:
             conn.execute("DELETE FROM x_publication_records WHERE agent_id = ?", (agent_id,))
             conn.execute("DELETE FROM editorial_decisions WHERE agent_id = ?", (agent_id,))
             conn.execute("DELETE FROM news_candidates WHERE agent_id = ?", (agent_id,))
-            conn.execute("DELETE FROM feed_posts WHERE agent_id = ?", (agent_id,))
             conn.execute("DELETE FROM publishing_windows WHERE agent_id = ?", (agent_id,))
             cur = conn.execute("DELETE FROM agents WHERE agent_id = ?", (agent_id,))
             conn.commit()
             deleted = cur.rowcount > 0
             if deleted:
-                logger.info(f"[MEMORY] Deleted agent {agent_id} and all associated records.")
+                logger.info(f"[MEMORY] Deleted agent {agent_id} (published feed_posts preserved).")
             return deleted
+
+    def delete_feed_post(self, post_id: str) -> bool:
+        """Delete a single published news post independently of its originating agent."""
+        with self._lock:
+            with self._get_connection() as conn:
+                cur = conn.execute("DELETE FROM feed_posts WHERE id = ?", (post_id,))
+                conn.commit()
+                deleted = cur.rowcount > 0
+                if deleted:
+                    logger.info(f"[MEMORY] Deleted feed post {post_id}.")
+                return deleted
 
     def get_agent(self, agent_id: str) -> dict[str, Any] | None:
         """Get agent profile by agent_id."""

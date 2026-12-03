@@ -691,6 +691,27 @@ async def get_agent_feed(
         raise HTTPException(status_code=500, detail="Internal server error retrieving feed.")
 
 
+@app.delete("/api/agent/feed/{post_id}", status_code=200)
+@app.delete("/api/feed/{post_id}", status_code=200, include_in_schema=False)
+async def delete_feed_post(
+    post_id: str = PathParam(
+        ..., min_length=1, max_length=64, pattern=AGENT_ID_REGEX, description="Unique feed post identifier"
+    )
+):
+    """Explicitly cancel/remove a single published news story independently of its agent."""
+    try:
+        clean_id = post_id.strip()
+        deleted = memory_store.delete_feed_post(clean_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Feed post not found.")
+        return {"success": True, "deletedPostId": clean_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[API] Error deleting feed post {post_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error deleting feed post.")
+
+
 @app.get("/api/agent/status", response_model=AgentStatusResponse, status_code=200)
 async def get_agent_status(
     agentId: str = Query(
