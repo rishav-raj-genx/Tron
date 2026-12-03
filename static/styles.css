@@ -298,10 +298,12 @@ body {
 
 .agent-card-action {
   margin-top: auto;
+  display: flex;
+  gap: 0.5rem;
 }
 
 .btn-view-agent {
-  width: 100%;
+  flex: 1;
   padding: 0.5rem 0.85rem;
   background: var(--bg-surface);
   color: var(--text-primary);
@@ -323,6 +325,23 @@ body {
   background: var(--color-primary);
   color: #ffffff;
   border-color: var(--color-primary);
+}
+
+.btn-cancel-agent {
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel-agent:hover {
+  background: var(--color-danger);
+  color: #ffffff;
 }
 
 /* Dashboard Grid */

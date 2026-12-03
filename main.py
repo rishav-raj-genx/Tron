@@ -89,6 +89,9 @@ scheduler = AsyncIOScheduler()
 # Global concurrency lock for agent creation
 agent_creation_lock = asyncio.Lock()
 
+# Track active background discovery tasks per agent_id so cancellation stops in-flight work
+active_agent_tasks: dict[str, asyncio.Task[Any]] = {}
+
 # Rate limiter for state mutation endpoints (POST/DELETE)
 class MutationRateLimiter:
     """In-memory sliding-window rate limiter for state-mutating endpoints."""
@@ -337,6 +340,10 @@ async def lifespan(app: FastAPI):
     if scheduler.running:
         scheduler.shutdown(wait=False)
         logger.info("[APP] Background scheduler stopped.")
+    for task in list(active_agent_tasks.values()):
+        if not task.done():
+            task.cancel()
+    active_agent_tasks.clear()
     try:
         memory_store.checkpoint_wal()
     except Exception as e:
@@ -610,7 +617,9 @@ async def init_agent(payload: AgentInitRequest):
 
         # Trigger initial discovery cycle in background (skipped during automated testing)
         if os.getenv("TESTING") != "1":
-            asyncio.create_task(publisher_service.run_publishing_cycle(agent_id))
+            task = asyncio.create_task(publisher_service.run_publishing_cycle(agent_id))
+            active_agent_tasks[agent_id] = task
+            task.add_done_callback(lambda t, aid=agent_id: active_agent_tasks.pop(aid, None))
 
         logger.info(f"[API] Initialized agent '{persona_name}' in domain '{persona_domain}' with machine id={agent_id}")
         return AgentInitResponse(agentId=agent_id)
@@ -628,14 +637,18 @@ async def delete_single_agent(
         ..., min_length=1, max_length=64, pattern=AGENT_ID_REGEX, description="Unique agent identifier"
     )
 ):
-    """Explicitly remove an agent and its owned data."""
+    """Explicitly cancel and remove an agent, stopping any in-flight discovery task and deleting owned data."""
     try:
         if not agent_id or len(agent_id) > 100:
             raise HTTPException(status_code=400, detail="Invalid agent_id parameter.")
-        deleted = memory_store.delete_agent(agent_id.strip())
+        clean_id = agent_id.strip()
+        task = active_agent_tasks.pop(clean_id, None)
+        if task and not task.done():
+            task.cancel()
+        deleted = memory_store.delete_agent(clean_id)
         if not deleted:
             raise HTTPException(status_code=404, detail="Agent not found.")
-        return {"success": True, "deletedAgentId": agent_id}
+        return {"success": True, "deletedAgentId": clean_id}
     except HTTPException:
         raise
     except Exception as e:

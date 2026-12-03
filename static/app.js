@@ -45,7 +45,7 @@ const STATE = {
   maxAgents: 5,
   publishWindowMinutes: 120,
   backendHealthy: false,
-  pendingInitPayload: null
+  pendingCancelAgent: null
 };
 
 // ============================================================================
@@ -131,6 +131,12 @@ const apiClient = {
 
   async getFeed(agentId) {
     return await apiRequest(`/api/agent/feed?agentId=${encodeURIComponent(agentId)}`);
+  },
+
+  async deleteAgent(agentId) {
+    return await apiRequest(`/api/agent/${encodeURIComponent(agentId)}`, {
+      method: "DELETE"
+    });
   }
 };
 
@@ -330,7 +336,19 @@ function renderAgentsList() {
     btn.className = "btn-view-agent";
     btn.textContent = isSelected ? "Inspecting" : "View Agent";
     btn.addEventListener("click", () => selectAgent(a.agentId));
+
+    const cancelAgentBtn = document.createElement("button");
+    cancelAgentBtn.type = "button";
+    cancelAgentBtn.className = "btn-cancel-agent";
+    cancelAgentBtn.textContent = "Cancel";
+    cancelAgentBtn.setAttribute("aria-label", `Cancel agent ${a.name}`);
+    cancelAgentBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showCancelAgentModal(a.agentId, a.name);
+    });
+
     actionDiv.appendChild(btn);
+    actionDiv.appendChild(cancelAgentBtn);
 
     card.appendChild(topDiv);
     card.appendChild(actionDiv);
@@ -673,8 +691,14 @@ async function refreshData() {
           } catch (e) {}
         } else {
           STATE.agentId = "";
+          STATE.personaName = "";
+          STATE.personaDomain = "";
+          STATE.statusData = null;
+          STATE.posts = [];
           try {
             localStorage.removeItem("echomind_agent_id");
+            localStorage.removeItem("echomind_persona_name");
+            localStorage.removeItem("echomind_persona_domain");
           } catch (e) {}
         }
         updateActiveSessionUI();
@@ -709,10 +733,42 @@ async function refreshData() {
         STATE.posts = feedData.posts;
         renderFeed();
       }
+    } else {
+      STATE.statusData = null;
+      STATE.posts = [];
+      resetStatusContainer();
+      renderFeed();
     }
   } catch (e) {
     console.error("[EchoMind Client] Refresh error:", e);
   }
+}
+
+function resetStatusContainer() {
+  const container = document.getElementById("status-container");
+  if (!container) return;
+  container.textContent = "";
+
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const cardTitle = document.createElement("div");
+  cardTitle.className = "card-title";
+  const titleSpan = document.createElement("span");
+  titleSpan.textContent = "Publishing Window";
+  const badgeSpan = document.createElement("span");
+  badgeSpan.className = "badge";
+  badgeSpan.textContent = "Awaiting Init";
+  cardTitle.appendChild(titleSpan);
+  cardTitle.appendChild(badgeSpan);
+
+  const emptyDiv = document.createElement("div");
+  emptyDiv.className = "empty-state";
+  emptyDiv.textContent = "Select or initialize an agent above to inspect its publishing window.";
+
+  card.appendChild(cardTitle);
+  card.appendChild(emptyDiv);
+  container.appendChild(card);
 }
 
 async function handleInitForm(e) {
@@ -728,31 +784,64 @@ async function handleInitForm(e) {
     return;
   }
 
-  // Check 5-agent limit confirmation modal
-  if (STATE.agents.length >= 5) {
-    const oldest = STATE.agents[0];
-    const oldestName = oldest ? oldest.name : "the oldest agent";
-    showCapacityModal(name, domain, oldestName);
+  // Enforce explicit capacity limit (no automatic FIFO queue eviction)
+  if (STATE.agents.length >= STATE.maxAgents) {
+    showToast(`Capacity limit (${STATE.maxAgents}/${STATE.maxAgents}) reached. Cancel an existing agent first.`, 4500);
     return;
   }
 
   await executeAgentCreation(name, domain);
 }
 
-function showCapacityModal(name, domain, oldestName) {
-  STATE.pendingInitPayload = { name, domain };
+function showCancelAgentModal(agentId, agentName) {
+  STATE.pendingCancelAgent = { agentId, agentName };
   const modal = document.getElementById("delete-modal");
   const modalBody = document.getElementById("modal-body");
   if (modalBody) {
-    modalBody.textContent = `You already have 5 autonomous agents. Creating ${name} will permanently remove the oldest agent, ${oldestName}.`;
+    modalBody.textContent = `Are you sure you want to cancel and remove "${agentName}"? This will stop its background discovery and delete its local window data.`;
   }
   if (modal) modal.classList.add("open");
 }
 
-function hideCapacityModal() {
-  STATE.pendingInitPayload = null;
+function hideCancelModal() {
+  STATE.pendingCancelAgent = null;
   const modal = document.getElementById("delete-modal");
   if (modal) modal.classList.remove("open");
+}
+
+async function executeAgentCancellation(agentId, agentName) {
+  const confirmBtn = document.getElementById("modal-confirm-btn");
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "Cancelling...";
+  }
+
+  try {
+    await apiClient.deleteAgent(agentId);
+    if (STATE.agentId === agentId) {
+      STATE.agentId = "";
+      STATE.personaName = "";
+      STATE.personaDomain = "";
+      STATE.statusData = null;
+      STATE.posts = [];
+      try {
+        localStorage.removeItem("echomind_agent_id");
+        localStorage.removeItem("echomind_persona_name");
+        localStorage.removeItem("echomind_persona_domain");
+      } catch (e) {}
+      updateActiveSessionUI();
+    }
+    showToast(`Agent '${agentName || agentId}' cancelled.`);
+    await refreshData();
+  } catch (err) {
+    showToast(err.message || "Failed to cancel agent.");
+  } finally {
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "Cancel Agent";
+    }
+    hideCancelModal();
+  }
 }
 
 async function executeAgentCreation(name, domain) {
@@ -806,7 +895,7 @@ async function executeAgentCreation(name, domain) {
       submitBtn.disabled = false;
       submitBtn.textContent = "Initialize Autonomous Persona";
     }
-    hideCapacityModal();
+    hideCancelModal();
   }
 }
 
@@ -869,14 +958,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 4. Modal event listeners
   const cancelBtn = document.getElementById("modal-cancel-btn");
   if (cancelBtn) {
-    cancelBtn.addEventListener("click", hideCapacityModal);
+    cancelBtn.addEventListener("click", hideCancelModal);
   }
 
   const confirmBtn = document.getElementById("modal-confirm-btn");
   if (confirmBtn) {
     confirmBtn.addEventListener("click", async () => {
-      if (STATE.pendingInitPayload) {
-        await executeAgentCreation(STATE.pendingInitPayload.name, STATE.pendingInitPayload.domain);
+      if (STATE.pendingCancelAgent) {
+        const { agentId, agentName } = STATE.pendingCancelAgent;
+        await executeAgentCancellation(agentId, agentName);
       }
     });
   }

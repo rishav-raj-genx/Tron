@@ -170,6 +170,49 @@ class TestMaxAgentsEnforcement(unittest.TestCase):
         )
         self.assertEqual(retry_res.status_code, 200)
 
+    def test_cancel_specific_agent_not_queue_based(self) -> None:
+        """Cancelling a specific agent removes only that agent (not FIFO) and cancels its active task."""
+        import asyncio
+        from main import active_agent_tasks
+
+        created_ids = []
+        for i in range(3):
+            res = self.client.post(
+                "/api/agent/init",
+                json={"persona": {"name": f"SubAgent-{i}", "domain": "AI Security"}},
+                headers={"X-Forwarded-For": f"10.0.1.{i+1}"}
+            )
+            self.assertEqual(res.status_code, 200)
+            created_ids.append(res.json()["agentId"])
+
+        # Simulate an active background task for the middle agent
+        class _DummyTask:
+            def __init__(self) -> None:
+                self.cancelled = False
+            def done(self) -> bool:
+                return False
+            def cancel(self) -> bool:
+                self.cancelled = True
+                return True
+
+        dummy_task = _DummyTask()
+        active_agent_tasks[created_ids[1]] = dummy_task  # type: ignore[assignment]
+
+        # Cancel the middle agent (index 1), not the oldest (index 0)
+        del_res = self.client.delete(f"/api/agent/{created_ids[1]}")
+        self.assertEqual(del_res.status_code, 200)
+        self.assertTrue(dummy_task.cancelled)
+        self.assertNotIn(created_ids[1], active_agent_tasks)
+
+        remaining_ids = [a["agentId"] for a in memory_store.list_agents()]
+        self.assertEqual(remaining_ids, [created_ids[0], created_ids[2]])
+
+        # Verify UI serves per-agent cancel option without FIFO queue replacement modal
+        ui_res = self.client.get("/")
+        self.assertEqual(ui_res.status_code, 200)
+        self.assertNotIn("Create &amp; Replace Oldest", ui_res.text)
+        self.assertIn("Cancel Agent", ui_res.text)
+
 
 class TestSlidingWindowRateLimiting(unittest.TestCase):
     """Test in-memory sliding-window rate limiter utility and middleware."""
