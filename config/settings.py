@@ -10,9 +10,10 @@ Loads configuration from environment variables and .env file with resilient defa
 - Multi-agent cap (MAX_AGENTS = 5).
 """
 
+import json
 import logging
 import os
-from typing import Any
+from typing import Annotated, Any
 
 logger = logging.getLogger(__name__)
 
@@ -38,10 +39,40 @@ except ImportError:
 
 try:
     from pydantic import AliasChoices, Field, field_validator
-    from pydantic_settings import BaseSettings, SettingsConfigDict
+    from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
     HAS_PYDANTIC_SETTINGS = True
 except ImportError:
     HAS_PYDANTIC_SETTINGS = False
+
+
+_DEFAULT_CORS_ORIGINS: tuple[str, ...] = (
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+)
+
+
+def _parse_cors_origins_value(value: object) -> list[str]:
+    """Parse CORS_ORIGINS from CSV strings, JSON arrays, or Python iterables."""
+    if isinstance(value, str):
+        stripped = value.strip()
+        if not stripped:
+            return list(_DEFAULT_CORS_ORIGINS)
+        if stripped.startswith("[") and stripped.endswith("]"):
+            try:
+                parsed = json.loads(stripped)
+                if isinstance(parsed, list):
+                    cleaned = [str(item).strip() for item in parsed if str(item).strip()]
+                    return cleaned or list(_DEFAULT_CORS_ORIGINS)
+            except Exception:
+                pass
+        cleaned = [item.strip() for item in stripped.split(",") if item.strip()]
+        return cleaned or list(_DEFAULT_CORS_ORIGINS)
+    if isinstance(value, (list, tuple, set)):
+        cleaned = [str(item).strip() for item in value if str(item).strip()]
+        return cleaned or list(_DEFAULT_CORS_ORIGINS)
+    return list(_DEFAULT_CORS_ORIGINS)
 
 
 def _safe_int(val: Any, default: int) -> int:
@@ -161,35 +192,16 @@ if HAS_PYDANTIC_SETTINGS:
             default="",
             validation_alias=AliasChoices("ADMIN_API_KEY", "admin_api_key")
         )
-        cors_origins: list[str] = Field(
-            default_factory=lambda: [
-                "http://localhost:8080",
-                "http://127.0.0.1:8080",
-                "http://localhost:3000",
-                "http://127.0.0.1:3000",
-            ],
+        # NoDecode prevents pydantic-settings EnvSettingsSource from calling json.loads() before parse_cors_origins
+        cors_origins: Annotated[list[str], NoDecode] = Field(
+            default_factory=lambda: list(_DEFAULT_CORS_ORIGINS),
             validation_alias=AliasChoices("CORS_ORIGINS", "cors_origins")
         )
 
         @field_validator("cors_origins", mode="before")
         @classmethod
         def parse_cors_origins(cls, v: object) -> list[str]:
-            if isinstance(v, str):
-                s = v.strip()
-                if not s:
-                    return ["http://localhost:8080", "http://127.0.0.1:8080"]
-                if s.startswith("[") and s.endswith("]"):
-                    import json
-                    try:
-                        parsed = json.loads(s)
-                        if isinstance(parsed, list):
-                            return [str(item).strip() for item in parsed if item]
-                    except Exception:
-                        pass
-                return [item.strip() for item in s.split(",") if item.strip()]
-            elif isinstance(v, (list, tuple, set)):
-                return [str(item).strip() for item in v if item]
-            return ["http://localhost:8080", "http://127.0.0.1:8080"]
+            return _parse_cors_origins_value(v)
 
         @field_validator("api_base_url", mode="after")
         @classmethod
@@ -253,18 +265,9 @@ else:
             self.publish_window_minutes = _safe_int(os.getenv("PUBLISH_WINDOW_MINUTES"), 45)
             self.min_news_score = _safe_float(os.getenv("MIN_NEWS_SCORE"), 75.0)
             self.admin_api_key = os.getenv("ADMIN_API_KEY", "")
-            cors_env = os.getenv(
-                "CORS_ORIGINS",
-                "http://localhost:8080,http://127.0.0.1:8080,http://localhost:3000,http://127.0.0.1:3000",
-            ).strip()
-            if cors_env.startswith("[") and cors_env.endswith("]"):
-                import json
-                try:
-                    self.cors_origins = json.loads(cors_env)
-                except Exception:
-                    self.cors_origins = [c.strip() for c in cors_env.split(",") if c.strip()]
-            else:
-                self.cors_origins = [c.strip() for c in cors_env.split(",") if c.strip()]
+            self.cors_origins = _parse_cors_origins_value(
+                os.getenv("CORS_ORIGINS", "")
+            )
 
         def validate_api_keys(self) -> tuple[bool, list[str]]:
             diagnostics: list[str] = []

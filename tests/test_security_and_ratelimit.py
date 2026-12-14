@@ -6,11 +6,13 @@ Unit and integration tests for Phase 1 Step 1.1:
 - HTTP security headers and CORS configuration
 """
 
+import os
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from config.settings import settings
+from config.settings import Settings, settings
 from main import app
 from services.memory import memory_store
 from utils.rate_limiter import (
@@ -465,6 +467,34 @@ class TestSecurityHeadersAndCORS(unittest.TestCase):
         allow_origin = res.headers.get("access-control-allow-origin")
         self.assertNotEqual(allow_origin, "https://malicious-attacker-site.com")
         self.assertNotEqual(allow_origin, "*")
+
+    def test_settings_parse_cors_origins_from_env_formats(self) -> None:
+        """Settings must parse wildcard, single-URL, CSV, empty, and JSON-array CORS_ORIGINS env vars without SettingsError."""
+        cases = [
+            ("*", ["*"]),
+            ("https://tron-lt3m.onrender.com", ["https://tron-lt3m.onrender.com"]),
+            (
+                "http://localhost:8080, https://tron-lt3m.onrender.com",
+                ["http://localhost:8080", "https://tron-lt3m.onrender.com"],
+            ),
+            (
+                '["https://tron-lt3m.onrender.com", "http://localhost:3000"]',
+                ["https://tron-lt3m.onrender.com", "http://localhost:3000"],
+            ),
+            (
+                "",
+                [
+                    "http://localhost:8080",
+                    "http://127.0.0.1:8080",
+                    "http://localhost:3000",
+                    "http://127.0.0.1:3000",
+                ],
+            ),
+        ]
+        for raw, expected in cases:
+            with patch.dict(os.environ, {"CORS_ORIGINS": raw}):
+                loaded = Settings()
+                self.assertEqual(loaded.cors_origins, expected)
 
 
 if __name__ == "__main__":
