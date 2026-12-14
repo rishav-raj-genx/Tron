@@ -27,7 +27,6 @@ import os
 import re
 import tempfile
 import unittest
-from datetime import datetime, timezone
 
 os.environ["TESTING"] = "1"
 os.environ["TURSO_DATABASE_URL"] = ""

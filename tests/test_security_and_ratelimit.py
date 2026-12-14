@@ -124,6 +124,9 @@ class TestInputValidationAndPayloadGuards(unittest.TestCase):
         res3 = self.client.get("/api/agents?activeAgentId=bad%20agent%20id")
         self.assertEqual(res3.status_code, 422)
 
+        res4 = self.client.get("/api/agents?activeAgentId=")
+        self.assertEqual(res4.status_code, 200)
+
 
 class TestMaxAgentsEnforcement(unittest.TestCase):
     """Test server-side enforcement of the MAX_AGENTS capacity ceiling."""
@@ -172,7 +175,6 @@ class TestMaxAgentsEnforcement(unittest.TestCase):
 
     def test_cancel_specific_agent_not_queue_based(self) -> None:
         """Cancelling a specific agent removes only that agent (not FIFO) and cancels its active task."""
-        import asyncio
         from main import active_agent_tasks
 
         created_ids = []
@@ -264,9 +266,10 @@ class TestMaxAgentsEnforcement(unittest.TestCase):
 
     def test_legacy_feed_posts_fk_migration_preserves_posts_on_agent_delete(self) -> None:
         """Legacy DBs with FOREIGN KEY on feed_posts migrate safely so delete_agent preserves posts."""
+        import os
         import sqlite3
         import tempfile
-        import os
+
         from services.memory import AgentMemoryStore
 
         with tempfile.TemporaryDirectory() as tmpdir:

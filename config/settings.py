@@ -24,7 +24,7 @@ except ImportError:
     env_file = Path(__file__).parent.parent / ".env"
     if env_file.is_file():
         try:
-            with open(env_file, "r", encoding="utf-8") as f:
+            with open(env_file, encoding="utf-8") as f:
                 for line in f:
                     line = line.strip()
                     if line and not line.startswith("#") and "=" in line:

@@ -9,6 +9,7 @@ Provides:
 """
 
 import os
+
 os.environ["TESTING"] = "1"
 os.environ["TURSO_DATABASE_URL"] = ""
 os.environ["TURSO_AUTH_TOKEN"] = ""

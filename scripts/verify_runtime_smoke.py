@@ -4,13 +4,13 @@ Spawns the exact production single-worker Uvicorn process, exercises all endpoin
 sends SIGTERM, and verifies graceful scheduler shutdown and WAL checkpointing.
 """
 
+import json
 import os
 import signal
 import subprocess
 import sys
 import time
 import urllib.request
-import json
 
 PORT = 8089
 BASE_URL = f"http://127.0.0.1:{PORT}"

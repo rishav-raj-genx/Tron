@@ -10,11 +10,9 @@ Verifies all Phase 3 requirements:
 7. Endpoints /healthz and /readyz accessibility.
 """
 
-import asyncio
 import os
 import tempfile
 import threading
-import time
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -24,6 +22,7 @@ os.environ["TURSO_AUTH_TOKEN"] = ""
 os.environ["AGENT_DB_PATH"] = "test_security.db"
 
 from httpx import ASGITransport, AsyncClient
+
 from main import app, mutation_limiter
 from services.memory import AgentMemoryStore
 from utils.prompt_sanitizer import sanitize_untrusted_text
@@ -95,7 +94,7 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
             limiter.requests.clear()
 
             # First 3 mutation requests succeed
-            for i in range(3):
+            for _i in range(3):
                 req = unittest.mock.MagicMock()
                 req.headers = {}
                 req.client = unittest.mock.MagicMock(host="192.168.1.100")

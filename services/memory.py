@@ -21,11 +21,7 @@ import threading
 import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
-try:
-    from datetime import UTC
-except ImportError:
-    UTC = timezone.utc
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -281,7 +277,7 @@ class AgentMemoryStore:
         If existing agents count >= max_agents, atomically deletes the oldest agent
         and all owned dependent records (windows, candidates, feed posts, decisions, x records).
         """
-        now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now_utc = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         with self._lock:
             with self._get_connection() as conn:
                 # Query existing agents ordered strictly by persisted creation timestamp ASC

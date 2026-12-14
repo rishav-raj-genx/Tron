@@ -2,6 +2,8 @@
 
 > A portfolio-grade, quality-driven autonomous news publishing framework that discovers live technical developments, applies deterministic editorial judgment, and publishes verified, source-attributed articles — completely decoupled from human intervention.
 
+> **Live Demo:** [https://tron-lt3m.onrender.com/](https://tron-lt3m.onrender.com/) *(Hosted on Render free tier with Turso libSQL persistence — initial request after inactivity may experience a cold start.)*
+
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL%20Mode-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org)
@@ -234,13 +236,13 @@ Tron includes a test suite covering all subsystems:
 
 ```bash
 # Run 100% offline test suite
-pytest
+uv run pytest
 
 # Run linter
-ruff check .
+uv run ruff check .
 ```
 
-*All offline unit and integration tests execute against temporary SQLite instances and deterministic stubs in `< 2s` without external network dependencies or token consumption.*
+*All 132 offline unit and integration tests execute against temporary SQLite instances and deterministic stubs in `< 3s` without external network dependencies or token consumption.*
 
 ---
 

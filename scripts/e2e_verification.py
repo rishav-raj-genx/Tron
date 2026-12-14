@@ -9,13 +9,13 @@ Executes Part 1 of the Final Mission:
 - Shuts down cleanly and removes verify_e2e.db
 """
 
+import json
 import os
 import signal
 import subprocess
 import sys
 import time
 import urllib.request
-import json
 
 PORT = 8091
 BASE_URL = f"http://127.0.0.1:{PORT}"

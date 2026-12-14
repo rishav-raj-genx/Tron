@@ -27,7 +27,7 @@ from typing import Any
 from config.settings import settings
 from services.llm import LLMClient
 from services.memory import AgentMemoryStore
-from utils.duplicate import DuplicateStatus, check_deterministic_duplicate, normalize_url
+from utils.duplicate import DuplicateStatus, check_deterministic_duplicate
 from utils.prompt_sanitizer import sanitize_untrusted_text
 from utils.url_validator import sanitize_source_urls
 

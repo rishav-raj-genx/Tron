@@ -544,7 +544,7 @@ async def serve_dashboard():
 @app.get("/api/agents", response_model=AgentListResponse, status_code=200)
 async def list_all_agents(
     activeAgentId: str | None = Query(
-        None, max_length=64, pattern=AGENT_ID_REGEX, description="Currently active dashboard agent"
+        None, max_length=64, pattern=r"^[a-zA-Z0-9_\-]*$", description="Currently active dashboard agent"
     )
 ):
     """
@@ -553,7 +553,7 @@ async def list_all_agents(
     Does NOT expose any secrets or credentials.
     """
     try:
-        agents_data = memory_store.get_agents_detailed_status(active_agent_id=activeAgentId)
+        agents_data = memory_store.get_agents_detailed_status(active_agent_id=activeAgentId or None)
         return AgentListResponse(
             agents=[AgentListItem(**a) for a in agents_data],
             count=len(agents_data),

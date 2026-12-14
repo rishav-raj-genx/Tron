@@ -12,7 +12,8 @@ import logging
 import sqlite3
 import urllib.error
 import urllib.request
-from typing import Any, Iterator, Sequence
+from collections.abc import Iterator, Sequence
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,7 @@ class TursoRow:
     def __init__(self, cols: Sequence[str], values: Sequence[Any]):
         self._cols = list(cols)
         self._values = list(values)
-        self._map = dict(zip(cols, values))
+        self._map = dict(zip(cols, values, strict=False))
 
     def __getitem__(self, key: str | int) -> Any:
         if isinstance(key, int):

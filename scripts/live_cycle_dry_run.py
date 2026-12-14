@@ -10,10 +10,7 @@ Executes an end-to-end live cycle using real network APIs in an isolated test da
 
 import asyncio
 import os
-import sqlite3
-import sys
 import time
-from datetime import datetime, timezone
 from unittest.mock import patch
 
 # Ensure test isolation
@@ -31,7 +28,6 @@ os.environ["TESTING"] = "1"
 
 from config.persona_engine import build_persona_profile
 from config.settings import settings
-from services.autonomous_publisher import AutonomousPublisherService
 from services.editorial_engine import EditorialEngine
 from services.llm import LLMClient, ProviderError
 from services.memory import AgentMemoryStore
@@ -194,7 +190,7 @@ async def run_live_cycle():
     second_claim = memory.claim_window_for_closing(window_id)
     assert second_claim is False, "Second CAS claim must be rejected atomically!"
     results["cas_transition_passed"] = True
-    print(f"✔ Atomic CAS transition verified: First claim = True, Competing claim = False")
+    print("✔ Atomic CAS transition verified: First claim = True, Competing claim = False")
 
     # Post Synthesis (via live LLM)
     print("\n   Synthesizing official article from leader story...")

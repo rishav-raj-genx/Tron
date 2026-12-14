@@ -110,7 +110,8 @@ const apiClient = {
   },
 
   async getAgents(activeAgentId = "") {
-    return await apiRequest(`/api/agents?activeAgentId=${encodeURIComponent(activeAgentId)}`, { timeout: 15000 });
+    const query = activeAgentId ? `?activeAgentId=${encodeURIComponent(activeAgentId)}` : "";
+    return await apiRequest(`/api/agents${query}`, { timeout: 15000 });
   },
 
   async initAgent(name, domain) {

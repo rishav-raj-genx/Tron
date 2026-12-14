@@ -10,29 +10,25 @@ Verifies all Phase 3 requirements:
 
 import asyncio
 import os
-import sqlite3
 import tempfile
 import time
 import unittest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 os.environ["TESTING"] = "1"
 os.environ["TURSO_DATABASE_URL"] = ""
 os.environ["TURSO_AUTH_TOKEN"] = ""
 os.environ["AGENT_DB_PATH"] = "test_audit_runner.db"
 
-import pytest
 from httpx import ASGITransport, AsyncClient
 
 from config.persona_engine import build_persona_profile
-from config.settings import Settings, settings
 from main import app
-from services.autonomous_publisher import AutonomousPublisherService
 from services.editorial_engine import EditorialEngine
-from services.llm import LLMClient, ProviderError, _clean_and_parse_json
+from services.llm import LLMClient, ProviderError
 from services.memory import AgentMemoryStore, memory_store
 from services.topic_discovery import TopicDiscoveryService
-from utils.duplicate import check_deterministic_duplicate, canonical_title, normalize_url, content_fingerprint
+from utils.duplicate import canonical_title, check_deterministic_duplicate, normalize_url
 
 
 class TestAuditDatabaseAndConcurrency(unittest.IsolatedAsyncioTestCase):
